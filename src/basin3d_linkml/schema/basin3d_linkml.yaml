@@ -1,96 +1,786 @@
----
-id: https://w3id.org/sierra-moxon/basin3d-linkml
-name: basin3d-linkml
-title: basin3d-linkml
-description: |-
-  This is the project description.
-license: MIT
-see_also:
-  - https://sierra-moxon.github.io/basin3d-linkml
-
+id: https://basin3d.lbl.gov/schema/basin3d
+name: basin3d
+title: BASIN-3D Data Model Schema
+description: >-
+  LinkML rendering of the BASIN-3D core Python data model. BASIN-3D is a
+  framework for synthesizing earth science observational data from multiple
+  sources. Classes, enumerations, and query models are derived from
+  basin3d/core/models.py, basin3d/core/types.py, and
+  basin3d/core/schema/{enum,query}.py. This schema is a best-effort structural
+  translation; some runtime behaviors (immutability, ID prefixing, mapped
+  attribute translation) are not expressible directly in LinkML.
+license: BSD-3-Clause
 prefixes:
-  basin3d_linkml: https://w3id.org/sierra-moxon/basin3d-linkml/
   linkml: https://w3id.org/linkml/
-  biolink: https://w3id.org/biolink/
-  schema: http://schema.org/
-  PATO: http://purl.obolibrary.org/obo/PATO_
-  example: https://example.org/
-default_prefix: basin3d_linkml
+  basin3d: https://basin3d.lbl.gov/schema/basin3d/
+  xsd: http://www.w3.org/2001/XMLSchema#
+default_prefix: basin3d
 default_range: string
-
 imports:
   - linkml:types
 
+# ---------------------------------------------------------------------------
+# Enumerations
+# ---------------------------------------------------------------------------
+enums:
+
+  MappedAttributeEnum:
+    description: Enumeration for mapped attributes.
+    permissible_values:
+      OBSERVED_PROPERTY:
+      AGGREGATION_DURATION:
+      RESULT_QUALITY:
+      SAMPLING_MEDIUM:
+      STATISTIC:
+
+  TimeFrequencyEnum:
+    description: Enumeration for time frequencies.
+    permissible_values:
+      YEAR:
+      MONTH:
+      DAY:
+      HOUR:
+      MINUTE:
+      SECOND:
+      NONE:
+        description: Instantaneous values (no standard frequency).
+      NOT_SUPPORTED:
+        description: Frequency is not supported / no mapping available.
+
+  AggregationDurationEnum:
+    description: Aggregation duration enumerations.
+    permissible_values:
+      YEAR:
+        description: Observations aggregated by year.
+      MONTH:
+        description: Observations aggregated by month.
+      DAY:
+        description: Observations aggregated by day.
+      HOUR:
+        description: Observations aggregated by hour.
+      MINUTE:
+        description: Observations aggregated by minute.
+      SECOND:
+        description: Observations aggregated by second.
+      NONE:
+        description: No standard frequency (instantaneous values).
+
+  FeatureTypeEnum:
+    description: Enumeration for Feature Types.
+    permissible_values:
+      REGION:
+      SUBREGION:
+      BASIN:
+      SUBBASIN:
+      WATERSHED:
+      SUBWATERSHED:
+      SITE:
+      PLOT:
+      HORIZONTAL_PATH:
+      VERTICAL_PATH:
+      POINT:
+
+  ResultQualityEnum:
+    description: Enumeration for Result Quality.
+    permissible_values:
+      UNVALIDATED:
+        description: Raw or unchecked. Synonyms - Unchecked, Preliminary, No QC.
+      VALIDATED:
+        description: Quality checked and no issues identified.
+      REJECTED:
+        description: Identified as poor quality.
+      SUSPECTED:
+        description: Quality is suspect (Questionable, Doubtful, Flagged).
+      ESTIMATED:
+        description: Estimated / interpolated / modeled value.
+      NOT_SUPPORTED:
+        description: Quality type not supported.
+
+  StatisticEnum:
+    description: Enumeration for Statistics.
+    permissible_values:
+      INSTANT:
+      MEAN:
+      MIN:
+      MAX:
+      TOTAL:
+      NOT_SUPPORTED:
+
+  SamplingMediumEnum:
+    description: Types of sampling mediums for Observed Properties.
+    permissible_values:
+      SOLID_PHASE:
+      WATER:
+      GAS:
+      OTHER:
+      NOT_APPLICABLE:
+      NOT_SUPPORTED:
+
+  MessageLevelEnum:
+    description: Enumeration of Message Levels.
+    permissible_values:
+      WARN:
+      ERROR:
+      CRITICAL:
+
+  SpatialSamplingShapeEnum:
+    description: >-
+      Spatial sampling shape of a spatial sampling feature (OGC Observation
+      and Measurement GM_Shape controlled vocabulary).
+    permissible_values:
+      POINT:
+      CURVE:
+      SURFACE:
+      SOLID:
+
+  ObservationTypeEnum:
+    description: Type of observation.
+    permissible_values:
+      measurement:
+      measurement_tvp_timeseries:
+
+  TimeReferencePositionEnum:
+    description: Where the timestamp refers to within an aggregation period.
+    permissible_values:
+      START:
+      MIDDLE:
+      END:
+
+  DistanceUnitEnum:
+    description: Distance units for vertical coordinates.
+    permissible_values:
+      meters:
+      feet:
+
+  VerticalEncodingMethodEnum:
+    description: Method for deriving vertical coordinate values.
+    permissible_values:
+      explicit coordinate included with horizontal coordinates:
+      implicit coordinate:
+      attribute values:
+
+  AltitudeDatumEnum:
+    description: Vertical (altitude) geodetic datum.
+    permissible_values:
+      NGVD29:
+      NAVD88:
+
+  DepthDatumEnum:
+    description: Vertical (depth) datum.
+    permissible_values:
+      LS:
+        description: Local Surface.
+      MSL:
+        description: Mean Sea Level.
+
+  HorizontalDatumEnum:
+    description: Horizontal geodetic datum.
+    permissible_values:
+      WGS84:
+      NAD83:
+      NAD27:
+
+  HorizontalCoordinateTypeEnum:
+    description: Type of horizontal coordinate system.
+    permissible_values:
+      geographic:
+      planar_grid:
+      planar_local:
+      planar_map_projection:
+      local:
+
+  VerticalCoordinateTypeEnum:
+    description: Type of vertical coordinate.
+    permissible_values:
+      altitude:
+      depth:
+
+  GeographicUnitsEnum:
+    description: Units used for latitude/longitude encoding.
+    permissible_values:
+      DD:
+      DM:
+      DS:
+      DDM:
+      DMDS:
+      Radians:
+      Grads:
+
+  RepresentativePointTypeEnum:
+    description: Placement of a representative point relative to a feature.
+    permissible_values:
+      CENTER_LOCAL_SURFACE:
+      UPPER_LEFT_CORNER:
+      UPPER_RIGHT_CORNER:
+      LOWER_LEFT_CORNER:
+      LOWER_RIGHT_CORNER:
+
+  RelatedSamplingFeatureRoleEnum:
+    description: Role describing the relationship between sampling features.
+    permissible_values:
+      PARENT:
+
+# ---------------------------------------------------------------------------
+# Types
+# ---------------------------------------------------------------------------
+types:
+
+  MonitoringFeatureIdentifier:
+    uri: xsd:string
+    base: str
+    description: >-
+      Identifier for a monitoring feature. Should be prefixed with the data
+      source identifier (datasource_id-feature_id).
+
+  WGS84BoundingBox:
+    uri: xsd:string
+    base: str
+    description: >-
+      WGS84 bounding box encoded as an ordered 4-tuple
+      (west_longitude, south_latitude, east_longitude, north_latitude).
+      West must be less than East; South must be less than North.
+
+# ---------------------------------------------------------------------------
+# Classes
+# ---------------------------------------------------------------------------
 classes:
 
-  NamedThing:
+  # --- Configuration / Mapping classes ---------------------------------------
+
+  DataSource:
+    description: Represents an external BASIN-3D data source.
+    attributes:
+      id:
+        range: string
+        description: Data source identifier (not actively used internally).
+      name:
+        range: string
+        description: Name of the data source.
+      id_prefix:
+        range: string
+        description: Prefix automatically added to all identifiers originating from this data source.
+      location:
+        range: string
+        description: URL or location of the data source.
+      credentials:
+        range: string
+        multivalued: false
+        description: Authentication credentials (free-form dictionary).
+
+  ObservedProperty:
+    description: A property observed or measured (e.g., water temperature).
+    attributes:
+      basin3d_vocab:
+        range: string
+        identifier: true
+        description: BASIN-3D vocabulary identifier for this property.
+      full_name:
+        range: string
+        description: Full human-readable property name.
+      categories:
+        range: string
+        multivalued: true
+        description: Categories to which this property belongs, in priority order.
+      units:
+        range: string
+        description: Units of measurement.
+
+  AttributeMapping:
     description: >-
-      A generic grouping for any identifiable entity
-    slots:
-      - id
-      - name
-      - description
-    class_uri: schema:Thing
+      Mapping between a data source vocabulary term and one or more BASIN-3D
+      vocabulary terms for a given attribute type.
+    attributes:
+      attr_type:
+        range: string
+        description: >-
+          Attribute type (e.g., STATISTIC, RESULT_QUALITY, OBSERVED_PROPERTY).
+          May be a colon-delimited compound type.
+      basin3d_vocab:
+        range: string
+        description: BASIN-3D vocabulary term(s). May be delimited for compound mappings.
+      basin3d_desc:
+        range: string
+        multivalued: true
+        description: >-
+          BASIN-3D vocabulary descriptions (may be ObservedProperty instances
+          or enum values depending on attr_type).
+      datasource_vocab:
+        range: string
+        description: Data source vocabulary term.
+      datasource_desc:
+        range: string
+        description: Data source description.
+      datasource:
+        range: DataSource
+        description: The DataSource this mapping belongs to.
+
+  MappedAttribute:
+    description: Wraps a single attribute type paired with its AttributeMapping.
+    attributes:
+      attr_type:
+        range: MappedAttributeEnum
+        required: true
+      attr_mapping:
+        range: AttributeMapping
+        required: true
+
+  # --- Base and Person ------------------------------------------------------
+
+  Base:
+    abstract: true
+    description: >-
+      Abstract base class for immutable BASIN-3D models. Provides datasource
+      association and auto-prefixed identifiers.
+    attributes:
+      id:
+        range: string
+        description: Unique identifier (prefixed with the data source id_prefix at runtime).
+      original_id:
+        range: string
+        description: Original identifier prior to prefixing.
+      datasource:
+        range: DataSource
+        description: The DataSource associated with this object.
+      datasource_ids:
+        range: string
+        multivalued: true
+        description: List of data source identifiers associated with this object.
 
   Person:
-    is_a: NamedThing
-    description: >-
-      Represents a Person
-    slots:
-      - primary_email
-      - birth_date
-      - age_in_years
-      - vital_status
-    slot_usage:
-      primary_email:
-        pattern: "^\\S+@[\\S+\\.]+\\S+"
-
-  PersonCollection:
-    tree_root: true
-    description: >-
-      A holder for Person objects
+    is_a: Base
+    description: A person associated with a feature or observation.
     attributes:
-      people:
+      first_name:
+        range: string
+      last_name:
+        range: string
+      email:
+        range: string
+      institution:
+        range: string
+      role:
+        range: string
+
+  # --- Coordinates ----------------------------------------------------------
+
+  HorizontalCoordinate:
+    is_a: Base
+    description: Base horizontal (x/y) coordinate.
+    attributes:
+      x:
+        range: float
+        description: X coordinate (e.g., longitude).
+      y:
+        range: float
+        description: Y coordinate (e.g., latitude).
+      datum:
+        range: HorizontalDatumEnum
+      type:
+        range: HorizontalCoordinateTypeEnum
+
+  GeographicCoordinate:
+    is_a: HorizontalCoordinate
+    description: A geographic (latitude/longitude) horizontal coordinate.
+    slot_usage:
+      type:
+        range: HorizontalCoordinateTypeEnum
+        equals_string: geographic
+    attributes:
+      units:
+        range: GeographicUnitsEnum
+      latitude:
+        range: float
+        description: Alias for y.
+      longitude:
+        range: float
+        description: Alias for x.
+
+  VerticalCoordinate:
+    is_a: Base
+    abstract: true
+    description: Abstract base for vertical (altitude/depth) coordinates.
+    attributes:
+      value:
+        range: float
+        description: Vertical position value.
+      resolution:
+        range: float
+        description: Minimum distance possible between two adjacent values.
+      distance_units:
+        range: DistanceUnitEnum
+      encoding_method:
+        range: VerticalEncodingMethodEnum
+      datum:
+        range: string
+        description: Reference coordinate system / datum.
+      type:
+        range: VerticalCoordinateTypeEnum
+
+  AltitudeCoordinate:
+    is_a: VerticalCoordinate
+    description: Vertical coordinate representing an altitude.
+    slot_usage:
+      type:
+        range: VerticalCoordinateTypeEnum
+        equals_string: altitude
+      datum:
+        range: AltitudeDatumEnum
+
+  DepthCoordinate:
+    is_a: VerticalCoordinate
+    description: Vertical coordinate representing a depth.
+    slot_usage:
+      type:
+        range: VerticalCoordinateTypeEnum
+        equals_string: depth
+      datum:
+        range: DepthDatumEnum
+
+  AbsoluteCoordinate:
+    is_a: Base
+    description: Georeferenced absolute location (horizontal + optional vertical).
+    attributes:
+      horizontal_position:
+        range: GeographicCoordinate
+        multivalued: true
+        description: One or more horizontal positions.
+      vertical_extent:
+        range: AltitudeCoordinate
+        multivalued: true
+        description: >-
+          Vertical extents corresponding 1:1 to entries in horizontal_position.
+
+  RepresentativeCoordinate:
+    is_a: Base
+    description: Representative / approximate location for a feature.
+    attributes:
+      representative_point:
+        range: AbsoluteCoordinate
+        description: Single absolute point representation.
+      representative_point_type:
+        range: RepresentativePointTypeEnum
+      vertical_position:
+        range: DepthCoordinate
+        description: Height or depth relative to a reference.
+
+  Coordinate:
+    is_a: Base
+    description: Container pairing an absolute and/or representative coordinate.
+    attributes:
+      absolute:
+        range: AbsoluteCoordinate
+      representative:
+        range: RepresentativeCoordinate
+
+  # --- Features -------------------------------------------------------------
+
+  Feature:
+    is_a: Base
+    description: >-
+      A general OGC GF_Feature representing an entity that may be observed.
+    attributes:
+      id:
+        range: string
+        description: Unique feature identifier (auto-prefixed at runtime).
+      name:
+        range: string
+      description:
+        range: string
+      feature_type:
+        range: FeatureTypeEnum
+      observed_properties:
+        range: MappedAttribute
+        multivalued: true
+        description: >-
+          Properties observed at this feature. May be represented as raw
+          vocabulary strings prior to translation.
+
+  SamplingFeature:
+    is_a: Feature
+    description: OGC SF_SamplingFeature - a feature used for sampling.
+    attributes:
+      related_sampling_feature_complex:
+        range: RelatedSamplingFeature
+        multivalued: true
+        description: Relationships to other sampling features (e.g., parent/child).
+
+  SpatialSamplingFeature:
+    is_a: SamplingFeature
+    description: >-
+      OGC SF_SpatialSamplingFeature - a sampling feature with an explicit spatial extent.
+    attributes:
+      shape:
+        range: SpatialSamplingShapeEnum
+        description: Shape automatically set from feature_type.
+      coordinates:
+        range: Coordinate
+
+  MonitoringFeature:
+    is_a: SpatialSamplingFeature
+    description: OGC OM_MonitoringFeature - an observation/monitoring site.
+    attributes:
+      description_reference:
+        range: string
+      related_party:
         range: Person
         multivalued: true
-        inlined_as_list: true
+      utc_offset:
+        range: integer
+        description: UTC offset in hours (typically between -12 and +14).
 
-slots:
-  id:
-    identifier: true
-    slot_uri: schema:identifier
-    range: uriorcurie
-    description: A unique identifier for a thing
-  name:
-    slot_uri: schema:name
-    description: A human-readable name for a thing
-  description:
-    slot_uri: schema:description
-    description: A human-readable description for a thing
-  primary_email:
-    slot_uri: schema:email
-    description: The main email address of a person
-  birth_date:
-    slot_uri: schema:birthDate
-    range: date
-    description: Date on which a person is born
-  age_in_years:
-    range: integer
-    description: Number of years since birth
-  vital_status:
-    range: PersonStatus
-    description: living or dead status
+  RelatedSamplingFeature:
+    is_a: Base
+    description: A relationship descriptor linking two sampling features.
+    attributes:
+      related_sampling_feature:
+        range: SamplingFeature
+      related_sampling_feature_type:
+        range: FeatureTypeEnum
+      role:
+        range: RelatedSamplingFeatureRoleEnum
 
-enums:
-  PersonStatus:
-    permissible_values:
-      ALIVE:
-        description: the person is living
-        meaning: PATO:0001421
-      DEAD:
-        description: the person is deceased
-        meaning: PATO:0001422
-      UNKNOWN:
-        description: the vital status is not known
-        todos:
-          - map this to an ontology
+  # --- Observations and Results ---------------------------------------------
+
+  TimeValuePair:
+    description: >-
+      A (timestamp, value) pair. Timestamps supplied as epoch are converted to
+      ISO-8601 at construction time.
+    attributes:
+      timestamp:
+        range: string
+        description: ISO-8601 formatted datetime (or epoch convertible input).
+      value:
+        range: float
+
+  ResultListTVP:
+    is_a: Base
+    description: Container for a list of TimeValuePair results with per-point quality.
+    attributes:
+      value:
+        range: TimeValuePair
+        multivalued: true
+      result_quality:
+        range: MappedAttribute
+        multivalued: true
+
+  ResultPointFloat:
+    is_a: Base
+    description: A single-point floating-point result with an associated quality.
+    attributes:
+      value:
+        range: float
+      result_quality:
+        range: MappedAttribute
+
+  Observation:
+    is_a: Base
+    description: OGC OM_Observation - base observation class.
+    attributes:
+      id:
+        range: string
+      type:
+        range: ObservationTypeEnum
+      utc_offset:
+        range: integer
+      phenomenon_time:
+        range: string
+        description: Datetime (or period) at which the observation applies.
+      observed_property:
+        range: MappedAttribute
+      feature_of_interest:
+        range: MonitoringFeature
+      feature_of_interest_type:
+        range: FeatureTypeEnum
+      result_quality:
+        range: MappedAttribute
+        multivalued: true
+
+  MeasurementTimeseriesTVPObservation:
+    is_a: Observation
+    description: >-
+      Timeseries observation composed of TimeValuePair results plus time and
+      measurement metadata (combines TimeMetadataMixin,
+      MeasurementMetadataMixin, and MeasurementTimeseriesTVPResultMixin).
+    slot_usage:
+      type:
+        range: ObservationTypeEnum
+        equals_string: measurement_tvp_timeseries
+    attributes:
+      # from TimeMetadataMixin
+      aggregation_duration:
+        range: MappedAttribute
+        description: >-
+          Time period represented by each observation (TM_PeriodDuration).
+      time_reference_position:
+        range: TimeReferencePositionEnum
+        description: Position of the timestamp within the aggregation period.
+      # from MeasurementMetadataMixin
+      sampling_medium:
+        range: MappedAttribute
+      statistic:
+        range: MappedAttribute
+      # from MeasurementTimeseriesTVPResultMixin
+      result:
+        range: ResultListTVP
+      unit_of_measurement:
+        range: string
+
+  # --- Query / Synthesis response models ------------------------------------
+
+  BoundingBox:
+    description: Pydantic-style wrapper around a WGS84 bounding box tuple.
+    attributes:
+      value:
+        range: WGS84BoundingBox
+
+  QueryBase:
+    abstract: true
+    description: Base query model (pydantic BaseModel in the source).
+    attributes:
+      datasource:
+        range: string
+        multivalued: true
+        description: Data source identifiers to query.
+      id:
+        range: string
+        description: Unique identifier filter.
+      is_valid_translated_query:
+        range: boolean
+        description: Indicates whether the query was successfully translated.
+
+  QueryMonitoringFeature:
+    is_a: QueryBase
+    description: Query for MonitoringFeature resources.
+    attributes:
+      feature_type:
+        range: FeatureTypeEnum
+      monitoring_feature:
+        range: MonitoringFeatureIdentifier
+        multivalued: true
+        description: >-
+          List of monitoring feature identifiers or bounding boxes. Bounding
+          boxes are represented via the BoundingBox class at runtime.
+      parent_feature:
+        range: string
+        multivalued: true
+
+  QueryMeasurementTimeseriesTVP:
+    is_a: QueryBase
+    description: Query for MeasurementTimeseriesTVPObservation data.
+    attributes:
+      monitoring_feature:
+        range: MonitoringFeatureIdentifier
+        multivalued: true
+        required: true
+        minimum_cardinality: 1
+      observed_property:
+        range: string
+        multivalued: true
+        required: true
+        minimum_cardinality: 1
+      start_date:
+        range: date
+        required: true
+      end_date:
+        range: date
+      aggregation_duration:
+        range: AggregationDurationEnum
+        description: Default is DAY.
+      statistic:
+        range: StatisticEnum
+        multivalued: true
+      result_quality:
+        range: ResultQualityEnum
+        multivalued: true
+      sampling_medium:
+        range: SamplingMediumEnum
+        multivalued: true
+
+  SynthesisMessage:
+    description: Status/error message produced during synthesis.
+    attributes:
+      msg:
+        range: string
+        required: true
+      level:
+        range: MessageLevelEnum
+        required: true
+      where:
+        range: string
+        multivalued: true
+        description: >-
+          Origin of the message. Empty means BASIN-3D framework error;
+          otherwise typically [datasource_id, model_name].
+
+  SynthesisResponse:
+    description: Wrapper returned from a synthesis query.
+    attributes:
+      query:
+        range: QueryBase
+        required: true
+      data:
+        range: string
+        description: >-
+          Response payload. May be a single object, a list of objects, or
+          omitted when an iterator is used instead.
+      messages:
+        range: SynthesisMessage
+        multivalued: true
+
+  # --- SQLAlchemy persistence models (internal cache) -----------------------
+
+  DataSourceDB:
+    description: >-
+      SQLAlchemy persistence model for DataSource (table data_source). Kept
+      separate from the in-memory DataSource dataclass.
+    attributes:
+      id:
+        range: integer
+        identifier: true
+      plugin_id:
+        range: string
+      name:
+        range: string
+      id_prefix:
+        range: string
+      location:
+        range: string
+      plugin_module:
+        range: string
+      plugin_class:
+        range: string
+
+  ObservedPropertyDB:
+    description: SQLAlchemy persistence model for ObservedProperty (table observed_property).
+    attributes:
+      basin3d_vocab:
+        range: string
+        identifier: true
+      full_name:
+        range: string
+      categories:
+        range: string
+        description: Delimited category string.
+      units:
+        range: string
+
+  AttributeMappingDB:
+    description: SQLAlchemy persistence model for AttributeMapping (table attribute_mapping).
+    attributes:
+      id:
+        range: integer
+        identifier: true
+      attr_type:
+        range: string
+      basin3d_vocab:
+        range: string
+      basin3d_desc:
+        range: string
+        description: Stored as JSON in the database.
+      datasource_vocab:
+        range: string
+      datasource_desc:
+        range: string
+      datasource_id:
+        range: DataSourceDB
+        description: Foreign key to DataSourceDB.id.
